@@ -1,0 +1,5 @@
+# Liens courts par canal : ils affichent l'accueil, et chacun apparaît à part
+# dans Cloudflare Web Analytics (colonne « Paths »). Pour en ajouter un : une ligne de plus.
+/ig    /  200
+/in    /  200
+/mail  /  200
