@@ -40,7 +40,7 @@ const abs = u => !u ? '' : /^https?:/.test(u) ? u : SITE + '/' + String(u).repla
 const src = fs.readFileSync(path.join(R, 'index.html'), 'utf8').replace(/<!--seo-->[\s\S]*?<!--\/seo-->\n?/g, '');
 const ROUTE = { P: 'photo', V: 'video', D: 'design' };
 const head = ({ title, desc, url, img, hash, extra }) => `<!--seo-->
-${hash ? `<base href="/">\n<script>if(!location.hash)history.replaceState(null,'','/#${hash}'+location.search)</script>\n` : ''}<title>${esc(title)}</title>
+${hash ? `<base href="/">\n<script>window.__R0=${JSON.stringify(hash)}</script>\n` : ''}<title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
 ${SITE ? `<link rel="canonical" href="${esc(SITE + url)}">\n<meta property="og:url" content="${esc(SITE + url)}">\n` : ''}<meta property="og:type" content="website">
 <meta property="og:locale" content="fr_CH">
@@ -51,7 +51,7 @@ ${img && SITE ? `<meta property="og:image" content="${esc(abs(img))}">\n<meta na
 `;
 const page = (o) => src.replace(/<title>[\s\S]*?<\/title>\n?/, '').replace(/<meta name="description"[^>]*>\n?/, '').replace(/(<meta charset="[^"]*">\n?)/i, '$1' + head(o));
 const pages = [], SEO = { pages: {}, themes: {} };
-// Textes de référencement par défaut (modifiables dans l'admin : champs « Référencement Google »)
+// Textes de référencement par défaut (modifiables dans l'admin : champs « Google : … »)
 const DEF = {
   home: { title: 'Photographe et vidéaste à Genève | Cynthia.inmotion',
     desc: "Photographe et vidéaste à Genève : événements sportifs, trail et running, associations et marques. Photo, vidéo, montage et design graphique. Devis sur demande." },

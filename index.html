@@ -2733,7 +2733,7 @@ ${foot(t, 6)}`; }
     if (k === 'V') { E.t = 0; E.idx = -1; showClip(0); } else { requestAnimationFrame(layoutStack); } }
   function unmount() { if (!mounted) return; mounted.hidden = true; box.appendChild(mounted); E.media.forEach(m => m.tagName === 'VIDEO' && m.pause()); mounted = null; }
   function route() {
-    const h = (() => { const r = location.hash.slice(1); try { return decodeURIComponent(r); } catch (e) { return r; } })();
+    const h = (() => { const r = location.hash.slice(1); try { return decodeURIComponent(r); } catch (e) { return r; } })() || window.__R0 || '';
     const NS = v => String(v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     const t = TH.find(x => x.route === h), p = h.startsWith('projet-') && (ALL.find(x => x.s === h.slice(7)) || ALL.find(x => NS(x.s) === NS(h.slice(7))));
     const legal = h === 'mentions-legales', lost = !t && !p && h.startsWith('projet-');
