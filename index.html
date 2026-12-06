@@ -2312,7 +2312,7 @@ ${foot(t, 6)}`; }
   // molette des pages : on clique sur un mode (pas de défilement détourné). Elle tourne d'abord, puis la page s'affiche
   function initWheel(hero, t, onProject) {
     const dsc = hero.querySelector('.pw .disc'), ci = TH.indexOf(t);
-    const spin = i => { i = (i + TH.length) % TH.length; if (i === ci && !onProject) return; dsc.style.transform = `rotate(${-i * MSTEP}deg)`; setTimeout(() => { location.hash = TH[i].route; }, reduced || i === ci ? 0 : 450); };
+    const spin = i => { i = (i + TH.length) % TH.length; if (i === ci && !onProject) return; dsc.style.transform = `rotate(${-i * MSTEP}deg)`; setTimeout(() => { window.__go ? window.__go(TH[i].route) : (location.hash = TH[i].route); }, reduced || i === ci ? 0 : 450); };
     hero.querySelectorAll('.pw a.mk').forEach(a => a.addEventListener('click', e => { e.preventDefault(); spin(+a.dataset.i); }));
   }
   function initTheme(t) {
@@ -2732,8 +2732,25 @@ ${foot(t, 6)}`; }
   function mount(k) { const pn = $('pan-' + k), feat = $('feat'); if (!pn || !feat) return; pn.hidden = false; feat.appendChild(pn); mounted = pn;
     if (k === 'V') { E.t = 0; E.idx = -1; showClip(0); } else { requestAnimationFrame(layoutStack); } }
   function unmount() { if (!mounted) return; mounted.hidden = true; box.appendChild(mounted); E.media.forEach(m => m.tagName === 'VIDEO' && m.pause()); mounted = null; }
+  // ---------- vraies adresses (/photo/, /projets/…/) : visibles par Google et comptées dans les statistiques ----------
+  const PATH_RX = /^(photo|video|design|a-propos)$/;
+  const toPath = h => PATH_RX.test(h) ? '/' + h + '/' : /^projet-./.test(h) ? '/projets/' + h.slice(7) + '/' : '';
+  const dec = v => { try { return decodeURIComponent(v); } catch (e) { return v; } };
+  const pathRoute = () => { const a = location.pathname.match(/^\/(photo|video|design|a-propos)\/?$/); if (a) return a[1]; const b = location.pathname.match(/^\/projets\/([^/]+)\/?$/); return b ? 'projet-' + dec(b[1]) : ''; };
+  const fixLinks = (root = document) => root.querySelectorAll('a[href^="#"]').forEach(a => { const p = toPath(dec(a.getAttribute('href').slice(1))); if (p) a.setAttribute('href', p); });
+  function go(h) { const p = toPath(h); history.pushState(null, '', p || '/#' + h); route(); dispatchEvent(new HashChangeEvent('hashchange')); }
+  window.__go = go;
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('a[href]'); if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (a.target && a.target !== '_self')) return;
+    const href = a.getAttribute('href'); let h = '';
+    if (href.startsWith('#')) { h = dec(href.slice(1)); if (!h || (!toPath(h) && location.pathname === '/')) return; }
+    else { const u = new URL(href, location.href); if (u.origin !== location.origin) return; const m = u.pathname.match(/^\/(photo|video|design|a-propos)\/?$/) || u.pathname.match(/^\/projets\/([^/]+)\/?$/); if (!m) return; h = u.pathname.startsWith('/projets/') ? 'projet-' + dec(m[1]) : m[1]; }
+    e.preventDefault(); go(h);
+  });
   function route() {
-    const h = (() => { const r = location.hash.slice(1); try { return decodeURIComponent(r); } catch (e) { return r; } })() || window.__R0 || '';
+    let h = dec(location.hash.slice(1));
+    if (h && location.pathname === '/' && toPath(h)) history.replaceState(null, '', toPath(h) + location.search);
+    h = h || pathRoute() || window.__R0 || '';
     const NS = v => String(v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     const t = TH.find(x => x.route === h), p = h.startsWith('projet-') && (ALL.find(x => x.s === h.slice(7)) || ALL.find(x => NS(x.s) === NS(h.slice(7))));
     const legal = h === 'mentions-legales', lost = !t && !p && h.startsWith('projet-');
@@ -2751,14 +2768,16 @@ ${foot(t, 6)}`; }
       document.documentElement.classList.add('scrolled'); document.title = `${t ? t.n : p ? p.t : legal ? 'Mentions légales' : lost ? 'Page introuvable' : 'À propos'} · Cynthia.inmotion`;
       { const P0 = (window.SEO || {}).pages || {}, k0 = t ? '/' + t.route + '/' : p ? '/projets/' + p.s + '/' : h === 'a-propos' ? '/a-propos/' : '', x = P0[k0]; if (x) { document.title = x.title; const md = document.querySelector('meta[name="description"]'); if (md) md.content = x.desc; } }
       page.querySelector('h1')?.setAttribute('tabindex', '-1'); page.querySelector('h1')?.focus({ preventScroll: true });
+      fixLinks();
     } else if (home.hidden) {
       unmount(); home.hidden = false; page.hidden = true; page.innerHTML = ''; document.documentElement.classList.remove('pageview'); document.title = C.general.site_titre || 'Cynthia.inmotion';
       { const x = ((window.SEO || {}).pages || {})['/']; if (x) { document.title = x.title; const md = document.querySelector('meta[name="description"]'); if (md) md.content = x.desc; } }
       window.introFinish?.();
       const target = h && document.getElementById(h); if (target) requestAnimationFrame(() => target.scrollIntoView()); else scrollTo(0, 0);
     }
+    fixLinks();
   }
-  addEventListener('hashchange', route);
+  addEventListener('popstate', route);
   window.__route = route;
   // vidéos de fond : bouton pause (et arrêt par défaut si l'appareil demande moins d'animations)
   { const SEL = '#bgl video, .th-bg video, .pj-hero video.bgm'; let paused = reduced, was = [];
